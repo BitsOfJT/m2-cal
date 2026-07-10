@@ -42,8 +42,8 @@ export const IPHONE_RATES = [
 
 export const MIN_YEAR = 2006
 export const MAX_YEAR = 2026
-export const MIN_AMOUNT = 10_000
-export const MAX_AMOUNT = 1_000_000
+export const MIN_AMOUNT = 0
+export const MAX_AMOUNT = 10_000_000
 export const DEFAULT_AMOUNT = 100_000
 
 export const SERIES_KEYS = [

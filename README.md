@@ -25,3 +25,4 @@ npm run dev
 - Toggle COLA / M2 / Bitcoin series
 - Linear or log Y-axis
 - Gap callout updates from visible end-year values
+# m2-cal

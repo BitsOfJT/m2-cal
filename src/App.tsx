@@ -2,66 +2,141 @@ import { useMemo, useState } from 'react'
 import { Controls } from './components/Controls'
 import { GrowthChart } from './components/GrowthChart'
 import { GapCallout } from './components/GapCallout'
+import { CagrStats, type CagrRow } from './components/CagrStats'
 import { TrackCards } from './components/TrackCards'
+import { ThemeToggle } from './components/ThemeToggle'
 import {
-  BTC_RATES,
-  COLA_RATES,
+  SERIES,
+  YEARS,
   DEFAULT_AMOUNT,
-  M2_RATES,
   MAX_YEAR,
   MIN_YEAR,
-  YEARS,
+  defaultVisible,
+  type Denomination,
   type ScaleMode,
+  type SeriesKey,
   type VisibleSeries,
 } from './data/rates'
 import { compoundSeries } from './lib/compound'
 import { buildGapCallout } from './lib/gap'
+import { cagr } from './lib/cagr'
+import {
+  buildBtcUsdPrices,
+  denominateInBtc,
+  slicePricesForWindow,
+} from './lib/btcPrice'
+
+const FULL_BTC_USD_PRICES = buildBtcUsdPrices()
+
+function toDisplaySeries(
+  dollarSeries: { years: number[]; values: number[] },
+  denomination: Denomination,
+  windowPrices: number[],
+) {
+  if (denomination === 'usd') return dollarSeries
+  return {
+    years: dollarSeries.years,
+    values: denominateInBtc(dollarSeries.values, windowPrices),
+  }
+}
 
 export default function App() {
   const [amount, setAmount] = useState(DEFAULT_AMOUNT)
   const [startYear, setStartYear] = useState(MIN_YEAR)
   const [endYear, setEndYear] = useState(MAX_YEAR)
-  const [visible, setVisible] = useState<VisibleSeries>({
-    cola: true,
-    m2: true,
-    btc: true,
-  })
+  const [visible, setVisible] = useState<VisibleSeries>(defaultVisible)
   const [scale, setScale] = useState<ScaleMode>('log')
+  const [denomination, setDenomination] = useState<Denomination>('usd')
 
-  const cola = useMemo(
-    () => compoundSeries(amount, COLA_RATES, YEARS, startYear, endYear),
-    [amount, startYear, endYear],
-  )
-  const m2 = useMemo(
-    () => compoundSeries(amount, M2_RATES, YEARS, startYear, endYear),
-    [amount, startYear, endYear],
-  )
-  const btc = useMemo(
-    () => compoundSeries(amount, BTC_RATES, YEARS, startYear, endYear),
-    [amount, startYear, endYear],
+  const usdByKey = useMemo(() => {
+    const map = {} as Record<SeriesKey, { years: number[]; values: number[] }>
+    for (const s of SERIES) {
+      map[s.key] = compoundSeries(
+        amount,
+        s.rates,
+        YEARS,
+        startYear,
+        endYear,
+      )
+    }
+    return map
+  }, [amount, startYear, endYear])
+
+  const windowBtcPrices = useMemo(
+    () => slicePricesForWindow(FULL_BTC_USD_PRICES, YEARS, startYear, endYear),
+    [startYear, endYear],
   )
 
-  const callout = useMemo(
-    () =>
-      buildGapCallout(visible, {
-        cola: visible.cola ? cola.values.at(-1) : undefined,
-        m2: visible.m2 ? m2.values.at(-1) : undefined,
-        btc: visible.btc ? btc.values.at(-1) : undefined,
-      }),
-    [visible, cola, m2, btc],
-  )
+  const displayByKey = useMemo(() => {
+    const map = {} as Record<SeriesKey, { years: number[]; values: number[] }>
+    for (const s of SERIES) {
+      map[s.key] = toDisplaySeries(
+        usdByKey[s.key],
+        denomination,
+        windowBtcPrices,
+      )
+    }
+    return map
+  }, [usdByKey, denomination, windowBtcPrices])
+
+  const chartSeries = useMemo(() => {
+    const map: Partial<
+      Record<SeriesKey, { years: number[]; values: number[] }>
+    > = {}
+    for (const s of SERIES) {
+      if (visible[s.key]) map[s.key] = displayByKey[s.key]
+    }
+    return map
+  }, [visible, displayByKey])
+
+  const callout = useMemo(() => {
+    const ends: Partial<Record<SeriesKey, number>> = {}
+    for (const s of SERIES) {
+      if (visible[s.key]) ends[s.key] = displayByKey[s.key].values.at(-1)
+    }
+    return buildGapCallout(visible, ends, denomination)
+  }, [visible, displayByKey, denomination])
+
+  const cagrRows = useMemo(() => {
+    const periods = endYear - startYear
+    const rows: CagrRow[] = []
+    for (const s of SERIES) {
+      if (!visible[s.key]) continue
+      const series = displayByKey[s.key]
+      rows.push({
+        key: s.key,
+        label: s.label,
+        color: s.colorClass,
+        rate: cagr(series.values[0], series.values.at(-1)!, periods),
+      })
+    }
+    return rows
+  }, [visible, displayByKey, startYear, endYear])
+
+  const chartYears = displayByKey.cola.years
 
   return (
-    <div className="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between font-sans">
-      <main className="container mx-auto px-4 py-8 max-w-5xl flex-grow">
-        <header className="mb-8 border-b border-slate-800 pb-4">
-          <h1 className="text-3xl font-extrabold tracking-tight text-white mb-2">
+    <div className="bg-theme text-theme min-h-screen flex flex-col justify-between">
+      <header className="sticky top-0 z-10 border-b border-theme bg-theme-alpha backdrop-blur-sm">
+        <div className="mx-auto max-w-5xl px-4 py-3 flex items-center justify-between">
+          <p className="font-mono text-xs tracking-[0.2em] text-muted">
+            [m2-cal]
+          </p>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl px-4 py-12 flex-grow space-y-8">
+        <header className="space-y-3">
+          <p className="bracket-label">[00] Intro</p>
+          <h1 className="font-serif text-3xl sm:text-4xl tracking-tight text-theme">
             Income debasement calculator
           </h1>
-          <p className="text-slate-400 max-w-2xl">
-            Compare a starting stake indexed to official COLA, U.S. M2 money
-            supply, and Bitcoin over a selectable window. Adjust the amount,
-            years, series, and scale to see how the gap changes.
+          <div className="desk-masthead-rule" />
+          <p className="text-muted max-w-2xl leading-relaxed">
+            Compare a starting stake across COLA, M2, SPY, U.S. home prices,
+            iPhone sticker prices, and Bitcoin. Flip to BTC to see purchasing
+            power in bitcoin terms.
           </p>
         </header>
 
@@ -71,27 +146,36 @@ export default function App() {
           endYear={endYear}
           visible={visible}
           scale={scale}
+          denomination={denomination}
           onAmountChange={setAmount}
           onStartYearChange={setStartYear}
           onEndYearChange={setEndYear}
           onVisibleChange={setVisible}
           onScaleChange={setScale}
+          onDenominationChange={setDenomination}
         />
 
         <GrowthChart
-          years={cola.years}
-          cola={visible.cola ? cola : undefined}
-          m2={visible.m2 ? m2 : undefined}
-          btc={visible.btc ? btc : undefined}
+          years={chartYears}
+          series={chartSeries}
           scale={scale}
+          denomination={denomination}
         />
 
+        <CagrStats
+          rows={cagrRows}
+          startYear={startYear}
+          endYear={endYear}
+          denomination={denomination}
+        />
         <GapCallout headline={callout.headline} detail={callout.detail} />
         <TrackCards />
       </main>
 
-      <footer className="text-center py-6 text-xs text-slate-500 border-t border-slate-800 bg-slate-950/40">
-        Built for localized fast calculations &copy; 2026
+      <footer className="border-t border-theme py-4">
+        <div className="mx-auto max-w-5xl px-4 text-center font-mono text-xs text-muted tracking-[0.1em]">
+          numbers don&apos;t lie — they just compound &copy; 2026
+        </div>
       </footer>
     </div>
   )

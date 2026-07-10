@@ -1,35 +1,25 @@
-const tracks = [
-  {
-    title: 'Official COLA Track',
-    color: 'text-amber-400',
-    body: 'Tracks the incremental consumer price updates. While it patches purchasing power against baseline retail indexes, it structurally fails to capture the true expansion of liquid capital.',
-  },
-  {
-    title: 'M2 Money Supply Track',
-    color: 'text-cyan-400',
-    body: 'Represents systemic monetary inflation. If your earning capacity doesn\'t scale alongside this threshold, your relative percentage slice of the macro economy is shrinking.',
-  },
-  {
-    title: 'Bitcoin Track',
-    color: 'text-orange-400',
-    body: 'Same starting stake, parked as cash through 2009, then compounded on year-end BTC returns from 2010 onward. Shows what a fixed monetary unit did versus wage COLA and broad money growth.',
-  },
-]
+import { SERIES } from '../data/rates'
 
 export function TrackCards() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-      {tracks.map((track) => (
-        <div
-          key={track.title}
-          className="bg-slate-800/30 p-5 rounded-xl border border-slate-800"
-        >
-          <h3 className={`${track.color} font-bold text-lg mb-2`}>
-            {track.title}
-          </h3>
-          <p className="text-slate-300 text-sm leading-relaxed">{track.body}</p>
-        </div>
-      ))}
-    </div>
+    <section className="space-y-4">
+      <p className="bracket-label">[NOTES] Series glossary</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {SERIES.map((track, index) => (
+          <div
+            key={track.key}
+            className="panel bg-surface-journal p-5 hover:border-accent transition-colors"
+          >
+            <p className="font-mono text-[10px] tracking-[0.2em] text-muted mb-2">
+              [{String(index).padStart(2, '0')}]
+            </p>
+            <h3 className={`font-serif text-xl tracking-tight mb-2 ${track.colorClass}`}>
+              {track.label}
+            </h3>
+            <p className="text-sm text-muted leading-relaxed">{track.blurb}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }

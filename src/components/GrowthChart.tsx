@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -9,8 +10,13 @@ import {
   Legend,
 } from 'chart.js'
 import { Line } from 'react-chartjs-2'
-import type { ScaleMode } from '../data/rates'
-import { formatDollars } from '../lib/format'
+import {
+  SERIES,
+  type Denomination,
+  type ScaleMode,
+  type SeriesKey,
+} from '../data/rates'
+import { formatAxisValue, formatFullValue } from '../lib/format'
 
 ChartJS.register(
   CategoryScale,
@@ -29,53 +35,83 @@ export type SeriesPoints = {
 
 export type GrowthChartProps = {
   years: number[]
-  cola?: SeriesPoints
-  m2?: SeriesPoints
-  btc?: SeriesPoints
+  series: Partial<Record<SeriesKey, SeriesPoints>>
   scale: ScaleMode
+  denomination: Denomination
 }
 
-export function GrowthChart({ years, cola, m2, btc, scale }: GrowthChartProps) {
-  const datasets = [
-    cola && {
-      label: 'COLA-indexed income',
-      data: cola.values,
-      borderColor: '#fbbf24',
-      backgroundColor: 'rgba(251, 191, 36, 0.1)',
-      borderWidth: 3,
+function cssVar(name: string, fallback: string): string {
+  if (typeof window === 'undefined') return fallback
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim()
+  return value || fallback
+}
+
+export function GrowthChart({
+  years,
+  series,
+  scale,
+  denomination,
+}: GrowthChartProps) {
+  const unit = denomination === 'btc' ? 'BTC' : 'USD'
+  const [themeTick, setThemeTick] = useState(0)
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => setThemeTick((n) => n + 1))
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+    return () => observer.disconnect()
+  }, [])
+
+  const themeColors = useMemo(
+    () => ({
+      muted: cssVar('--text-muted', '#6b6560'),
+      border: cssVar('--border', '#e7e5e4'),
+      text: cssVar('--text', '#1c1917'),
+      series: {
+        cola: cssVar('--series-cola', '#c2410c'),
+        m2: cssVar('--series-m2', '#57534e'),
+        spy: cssVar('--series-spy', '#a16207'),
+        house: cssVar('--series-house', '#9f1239'),
+        iphone: cssVar('--series-iphone', '#44403c'),
+        btc: cssVar('--series-btc', '#ea580c'),
+      } as Record<SeriesKey, string>,
+    }),
+    [themeTick],
+  )
+
+  const datasets = SERIES.filter((s) => series[s.key]).map((s) => {
+    const points = series[s.key]!
+    return {
+      label: denomination === 'btc' ? s.chartLabelBtc : s.chartLabelUsd,
+      data: points.values,
+      borderColor: themeColors.series[s.key],
+      backgroundColor: 'transparent',
+      borderWidth: 2.5,
       tension: 0.25,
       fill: false,
       pointRadius: 0,
-    },
-    m2 && {
-      label: 'M2-indexed income',
-      data: m2.values,
-      borderColor: '#22d3ee',
-      backgroundColor: 'rgba(34, 211, 238, 0.05)',
-      borderWidth: 3,
-      tension: 0.25,
-      fill: false,
-      pointRadius: 0,
-    },
-    btc && {
-      label: 'Bitcoin stake',
-      data: btc.values,
-      borderColor: '#f7931a',
-      backgroundColor: 'rgba(247, 147, 26, 0.08)',
-      borderWidth: 3,
-      tension: 0.25,
-      fill: false,
-      pointRadius: 0,
-    },
-  ].filter(Boolean)
+    }
+  })
 
   return (
-    <div className="bg-slate-800/50 p-6 rounded-2xl border border-slate-800 shadow-xl backdrop-blur-md mb-8">
+    <section className="panel bg-surface-journal p-5 sm:p-6 mb-8">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="bracket-label">[CHART] Priced in {unit}</p>
+        {denomination === 'btc' && (
+          <p className="font-mono text-[10px] tracking-[0.15em] text-muted uppercase">
+            USD ÷ year-end BTC
+          </p>
+        )}
+      </div>
       <div className="relative w-full h-[500px]">
         <Line
           data={{
             labels: years,
-            datasets: datasets as never,
+            datasets,
           }}
           options={{
             responsive: true,
@@ -84,36 +120,55 @@ export function GrowthChart({ years, cola, m2, btc, scale }: GrowthChartProps) {
               legend: {
                 position: 'top',
                 labels: {
-                  color: '#94a3b8',
-                  font: { size: 13, weight: 'bold' },
+                  color: themeColors.muted,
+                  font: {
+                    size: 11,
+                    family: 'JetBrains Mono, ui-monospace, monospace',
+                  },
+                  boxWidth: 12,
+                  boxHeight: 2,
                 },
               },
               tooltip: {
+                backgroundColor: themeColors.text,
+                titleColor: themeColors.border,
+                bodyColor: themeColors.border,
                 callbacks: {
                   label(context) {
                     const raw = context.raw as number
-                    return ` ${context.dataset.label}: $${raw.toLocaleString()}`
+                    return ` ${context.dataset.label}: ${formatFullValue(raw, denomination)}`
                   },
                 },
               },
             },
             scales: {
               x: {
-                grid: { color: '#1e293b' },
-                ticks: { color: '#94a3b8' },
+                grid: { color: themeColors.border },
+                ticks: {
+                  color: themeColors.muted,
+                  font: {
+                    family: 'JetBrains Mono, ui-monospace, monospace',
+                    size: 10,
+                  },
+                },
               },
               y: {
                 type: scale === 'log' ? 'logarithmic' : 'linear',
-                grid: { color: '#1e293b' },
+                grid: { color: themeColors.border },
                 ticks: {
-                  color: '#94a3b8',
-                  callback: (value) => formatDollars(Number(value)),
+                  color: themeColors.muted,
+                  font: {
+                    family: 'JetBrains Mono, ui-monospace, monospace',
+                    size: 10,
+                  },
+                  callback: (value) =>
+                    formatAxisValue(Number(value), denomination),
                 },
               },
             },
           }}
         />
       </div>
-    </div>
+    </section>
   )
 }

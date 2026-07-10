@@ -18,16 +18,147 @@ export const BTC_RATES = [
   92.0, 303.1, 59.7, -64.3, 155.4, 121.0, -6.3, -27.0,
 ]
 
+/** SPY total return approx (price + dividends), calendar year. */
+export const SPY_RATES = [
+  15.85, 5.14, -36.81, 26.37, 15.05, 1.9, 15.99, 32.3, 13.46, 1.25, 12.0,
+  21.7, -4.56, 31.22, 18.37, 28.75, -18.17, 26.19, 24.89, 17.72, 10.82,
+]
+
+/** NAR U.S. median existing-home price YoY; 2025–26 from Case-Shiller trend. */
+export const HOUSE_RATES = [
+  1.3, -1.8, -9.8, -12.3, 0.3, -4.0, 6.4, 11.5, 6.0, 6.5, 5.9, 5.6, 5.1, 3.9,
+  8.6, 20.9, 8.2, 0.9, 4.5, 2.2, 2.0,
+]
+
+/**
+ * Base (non-Pro) iPhone U.S. launch starting MSRP path.
+ * 2006 held flat pre-launch; 2008–2015 reflect common $199 contract pricing;
+ * 2016+ are unsubsidized retail starting prices.
+ */
+export const IPHONE_RATES = [
+  0, -60.12, 0, 0, 0, 0, 0, 0, 0, 226.13, 7.7, 7.15, -6.68, 14.31, 0, 0, 0, 0,
+  0, 0, 0,
+]
+
 export const MIN_YEAR = 2006
 export const MAX_YEAR = 2026
 export const MIN_AMOUNT = 10_000
 export const MAX_AMOUNT = 1_000_000
 export const DEFAULT_AMOUNT = 100_000
 
-export type VisibleSeries = {
-  cola: boolean
-  m2: boolean
-  btc: boolean
+export const SERIES_KEYS = [
+  'cola',
+  'm2',
+  'spy',
+  'house',
+  'iphone',
+  'btc',
+] as const
+
+export type SeriesKey = (typeof SERIES_KEYS)[number]
+
+export type VisibleSeries = Record<SeriesKey, boolean>
+
+export type SeriesMeta = {
+  key: SeriesKey
+  label: string
+  shortLabel: string
+  colorClass: string
+  borderColor: string
+  chartLabelUsd: string
+  chartLabelBtc: string
+  rates: number[]
+  defaultVisible: boolean
+  blurb: string
+}
+
+export const SERIES: SeriesMeta[] = [
+  {
+    key: 'cola',
+    label: 'COLA',
+    shortLabel: 'COLA',
+    colorClass: 'text-[color:var(--series-cola)]',
+    borderColor: 'var(--series-cola)',
+    chartLabelUsd: 'COLA-indexed income',
+    chartLabelBtc: 'COLA purchasing power (BTC)',
+    rates: COLA_RATES,
+    defaultVisible: true,
+    blurb:
+      'Tracks official Cost-of-Living Adjustments. Patches retail CPI, but misses broader capital expansion.',
+  },
+  {
+    key: 'm2',
+    label: 'M2',
+    shortLabel: 'M2',
+    colorClass: 'text-[color:var(--series-m2)]',
+    borderColor: 'var(--series-m2)',
+    chartLabelUsd: 'M2-indexed income',
+    chartLabelBtc: 'M2 purchasing power (BTC)',
+    rates: M2_RATES,
+    defaultVisible: true,
+    blurb:
+      'U.S. broad money supply growth. If earnings do not keep pace, your slice of the macro pie shrinks.',
+  },
+  {
+    key: 'spy',
+    label: 'SPY',
+    shortLabel: 'SPY',
+    colorClass: 'text-[color:var(--series-spy)]',
+    borderColor: 'var(--series-spy)',
+    chartLabelUsd: 'SPY total return',
+    chartLabelBtc: 'SPY in BTC terms',
+    rates: SPY_RATES,
+    defaultVisible: false,
+    blurb:
+      'S&P 500 via SPY, approximate total return (price + dividends). The default equity benchmark for U.S. savers.',
+  },
+  {
+    key: 'house',
+    label: 'U.S. home',
+    shortLabel: 'Home',
+    colorClass: 'text-[color:var(--series-house)]',
+    borderColor: 'var(--series-house)',
+    chartLabelUsd: 'U.S. median home',
+    chartLabelBtc: 'Home price in BTC',
+    rates: HOUSE_RATES,
+    defaultVisible: false,
+    blurb:
+      'NAR median existing-home price path — the average American house as an asset class.',
+  },
+  {
+    key: 'iphone',
+    label: 'iPhone',
+    shortLabel: 'iPhone',
+    colorClass: 'text-[color:var(--series-iphone)]',
+    borderColor: 'var(--series-iphone)',
+    chartLabelUsd: 'iPhone sticker price',
+    chartLabelBtc: 'iPhone price in BTC',
+    rates: IPHONE_RATES,
+    defaultVisible: false,
+    blurb:
+      'Base iPhone launch starting price. Contract-era $199 stickers, then unsubsidized retail from the iPhone 7 onward.',
+  },
+  {
+    key: 'btc',
+    label: 'Bitcoin',
+    shortLabel: 'BTC',
+    colorClass: 'text-[color:var(--series-btc)]',
+    borderColor: 'var(--series-btc)',
+    chartLabelUsd: 'Bitcoin stake',
+    chartLabelBtc: 'Bitcoin stack (BTC)',
+    rates: BTC_RATES,
+    defaultVisible: true,
+    blurb:
+      'Cash through 2009, then year-end BTC returns from 2010. A fixed monetary unit versus wages, money supply, and goods.',
+  },
+]
+
+export function defaultVisible(): VisibleSeries {
+  return Object.fromEntries(
+    SERIES.map((s) => [s.key, s.defaultVisible]),
+  ) as VisibleSeries
 }
 
 export type ScaleMode = 'linear' | 'log'
+
+export type Denomination = 'usd' | 'btc'

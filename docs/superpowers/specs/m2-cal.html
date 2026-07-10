@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Check: Income vs M2 vs Bitcoin</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between font-sans">
+
+    <main class="container mx-auto px-4 py-8 max-w-5xl flex-grow">
+        <header class="mb-8 border-b border-slate-800 pb-4">
+            <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2">
+                Income debasement calculator
+            </h1>
+            <p class="text-slate-400 max-w-2xl">
+                Visualizing a $100k starting stake in 2006: salary indexed to official COLA, the same stake scaled to U.S. M2 Money Supply, and $100k held in Bitcoin once markets opened in 2010 (cash until then). Log scale so the gaps stay readable.
+            </p>
+        </header>
+
+        <div class="bg-slate-800/50 p-6 rounded-2xl border border-slate-800 shadow-xl backdrop-blur-md mb-8">
+            <div class="relative w-full h-[500px]">
+                <canvas id="growthChart"></canvas>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-slate-800/30 p-5 rounded-xl border border-slate-800">
+                <h3 class="text-amber-400 font-bold text-lg mb-2">Official COLA Track</h3>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                    Tracks the incremental consumer price updates. While it patches purchasing power against baseline retail indexes, it structurally fails to capture the true expansion of liquid capital.
+                </p>
+            </div>
+            <div class="bg-slate-800/30 p-5 rounded-xl border border-slate-800">
+                <h3 class="text-cyan-400 font-bold text-lg mb-2">M2 Money Supply Track</h3>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                    Represents systemic monetary inflation. If your earning capacity doesn't scale alongside this threshold, your relative percentage slice of the macro economy is shrinking.
+                </p>
+            </div>
+            <div class="bg-slate-800/30 p-5 rounded-xl border border-slate-800">
+                <h3 class="text-orange-400 font-bold text-lg mb-2">Bitcoin Track</h3>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                    Same $100k, parked as cash through 2009, then compounded on year-end BTC returns from 2010 onward. Shows what a fixed monetary unit did versus wage COLA and broad money growth.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-xs text-slate-500 border-t border-slate-800 bg-slate-950/40">
+        Built for localized fast calculations &copy; 2026
+    </footer>
+
+    <script>
+        // Datasets derived from historical data (2006 - 2026)
+        // Values represent annual growth rates (%) applied year → next year
+        const years = [
+            2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015,
+            2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026
+        ];
+
+        const colaRates = [
+            3.3, 2.3, 5.8, 0.0, 0.0, 3.6, 1.7, 1.5, 1.7, 0.0,
+            0.3, 2.0, 2.8, 1.6, 1.3, 5.9, 8.7, 3.2, 2.5, 2.8, 2.5
+        ];
+
+        // M2 annual velocity spikes significantly during QE cycles (e.g., 2008, 2020)
+        const m2Rates = [
+            4.5, 5.7, 7.1, 7.9, 2.5, 9.8, 7.5, 4.9, 6.0, 5.6,
+            7.1, 4.3, 3.5, 5.5, 24.8, 12.5, 0.5, -3.5, 1.5, 4.0, 5.5
+        ];
+
+        // BTC year-end returns; 0% through 2009 (no liquid market), then historical closes
+        const btcRates = [
+            0, 0, 0, 0, 385.4, 1437.4, 193.3, 5463.0, -57.6, 34.4,
+            123.8, 1369.0, -73.5, 92.0, 303.1, 59.7, -64.3, 155.4, 121.0, -6.3, -27.0
+        ];
+
+        // Calculation Engine
+        let currentColaSalary = 100000;
+        let currentM2Salary = 100000;
+        let currentBtcStake = 100000;
+
+        const colaDataPoints = [currentColaSalary];
+        const m2DataPoints = [currentM2Salary];
+        const btcDataPoints = [currentBtcStake];
+
+        // Process compounded values over time
+        for (let i = 0; i < colaRates.length - 1; i++) {
+            currentColaSalary *= (1 + (colaRates[i] / 100));
+            currentM2Salary *= (1 + (m2Rates[i] / 100));
+            currentBtcStake *= (1 + (btcRates[i] / 100));
+
+            colaDataPoints.push(Math.round(currentColaSalary));
+            m2DataPoints.push(Math.round(currentM2Salary));
+            btcDataPoints.push(Math.round(currentBtcStake));
+        }
+
+        function formatDollars(value) {
+            if (value >= 1e12) return '$' + (value / 1e12).toFixed(1) + 'T';
+            if (value >= 1e9) return '$' + (value / 1e9).toFixed(1) + 'B';
+            if (value >= 1e6) return '$' + (value / 1e6).toFixed(1) + 'M';
+            if (value >= 1e3) return '$' + (value / 1e3).toFixed(0) + 'k';
+            return '$' + value;
+        }
+
+        // Render Routine
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: years,
+                datasets: [
+                    {
+                        label: 'COLA-indexed income',
+                        data: colaDataPoints,
+                        borderColor: '#fbbf24',
+                        backgroundColor: 'rgba(251, 191, 36, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.25,
+                        fill: false
+                    },
+                    {
+                        label: 'M2-indexed income',
+                        data: m2DataPoints,
+                        borderColor: '#22d3ee',
+                        backgroundColor: 'rgba(34, 211, 238, 0.05)',
+                        borderWidth: 3,
+                        tension: 0.25,
+                        fill: false
+                    },
+                    {
+                        label: 'Bitcoin stake',
+                        data: btcDataPoints,
+                        borderColor: '#f7931a',
+                        backgroundColor: 'rgba(247, 147, 26, 0.08)',
+                        borderWidth: 3,
+                        tension: 0.25,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            color: '#94a3b8',
+                            font: { size: 13, weight: 'bold' }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ` ${context.dataset.label}: $${context.raw.toLocaleString()}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: '#1e293b' },
+                        ticks: { color: '#94a3b8' }
+                    },
+                    y: {
+                        type: 'logarithmic',
+                        grid: { color: '#1e293b' },
+                        ticks: {
+                            color: '#94a3b8',
+                            callback: value => formatDollars(value)
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

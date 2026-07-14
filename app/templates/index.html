@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% set c = results.controls %}
+{% set year_options = range(min_year, max_year + 1) %}
+
+{% block body %}
+<div class="bg-theme text-theme min-h-screen flex flex-col justify-between">
+  <header class="sticky top-0 z-10 border-b border-theme bg-theme-alpha backdrop-blur-sm">
+    <div class="mx-auto max-w-5xl px-4 py-3 flex items-center justify-between">
+      <p class="font-mono text-xs tracking-[0.2em] text-muted">[m2-cal]</p>
+      <button
+        type="button"
+        id="theme-toggle"
+        class="font-mono text-xs tracking-[0.15em] text-muted hover:text-accent transition-colors"
+        aria-label="Switch to dark mode"
+      >
+        [dark]
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-5xl px-4 py-12 flex-grow space-y-8">
+    <header class="space-y-3">
+      <p class="bracket-label">[00] Intro</p>
+      <h1 class="font-serif text-3xl sm:text-4xl tracking-tight text-theme">
+        Income debasement calculator
+      </h1>
+      <div class="desk-masthead-rule"></div>
+      <p class="text-muted max-w-2xl leading-relaxed">
+        Compare a starting stake across COLA, M2, SPY, U.S. home prices,
+        iPhone sticker prices, and Bitcoin. Flip to BTC to see purchasing
+        power in bitcoin terms.
+      </p>
+    </header>
+
+    <form
+      id="controls"
+      hx-get="/results"
+      hx-target="#results"
+      hx-swap="innerHTML"
+      hx-push-url="true"
+      hx-trigger="change, input delay:200ms from:input[type='range'], input delay:300ms from:input[type='number']"
+    >
+      <section class="panel bg-surface-journal p-5 sm:p-6 mb-8 space-y-6">
+        <p class="bracket-label">[01] Controls</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <label class="block space-y-2">
+            <span class="font-mono text-[10px] tracking-[0.2em] uppercase text-muted">
+              Starting amount
+            </span>
+            <div class="flex items-center gap-3">
+              <input
+                type="range"
+                data-amount
+                min="{{ min_amount }}"
+                max="{{ max_amount }}"
+                step="1000"
+                value="{{ c.amount }}"
+                class="flex-1"
+                aria-label="Starting amount slider"
+              />
+              <div class="relative w-36">
+                <span
+                  aria-hidden="true"
+                  class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-muted"
+                >$</span>
+                <input
+                  type="number"
+                  name="amount"
+                  min="{{ min_amount }}"
+                  max="{{ max_amount }}"
+                  step="1000"
+                  value="{{ c.amount }}"
+                  class="w-full py-2 pl-7 pr-3"
+                  aria-label="Starting amount in dollars"
+                />
+              </div>
+            </div>
+          </label>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block space-y-2">
+              <span class="font-mono text-[10px] tracking-[0.2em] uppercase text-muted">
+                Start year
+              </span>
+              <select name="start_year" class="w-full px-3 py-2">
+                {% for y in year_options %}
+                <option value="{{ y }}" {% if y == c.start_year %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label class="block space-y-2">
+              <span class="font-mono text-[10px] tracking-[0.2em] uppercase text-muted">
+                End year
+              </span>
+              <select name="end_year" class="w-full px-3 py-2">
+                {% for y in year_options %}
+                <option value="{{ y }}" {% if y == c.end_year %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <p class="font-mono text-[10px] tracking-[0.2em] uppercase text-muted">Series</p>
+          <div class="flex flex-wrap gap-x-4 gap-y-2">
+            {% for s in series %}
+            <label
+              class="inline-flex items-center gap-2 font-mono text-xs tracking-[0.1em] cursor-pointer transition-colors {% if c.visible[s.key] %}{{ s.color_class }}{% else %}text-muted{% endif %}"
+            >
+              <input
+                type="checkbox"
+                name="series"
+                value="{{ s.key }}"
+                {% if c.visible[s.key] %}checked{% endif %}
+              />
+              {{ s.short_label }}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-4">
+          <div class="space-y-2">
+            <p class="font-mono text-[10px] tracking-[0.2em] uppercase text-muted">Denomination</p>
+            <div class="inline-flex gap-1">
+              <label>
+                <input class="seg-input sr-only" type="radio" name="denomination" value="usd" {% if c.denomination == 'usd' %}checked{% endif %} />
+                <span class="seg-btn">[USD]</span>
+              </label>
+              <label>
+                <input class="seg-input sr-only" type="radio" name="denomination" value="btc" {% if c.denomination == 'btc' %}checked{% endif %} />
+                <span class="seg-btn">[BTC]</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <p class="font-mono text-[10px] tracking-[0.2em] uppercase text-muted">Scale</p>
+            <div class="inline-flex gap-1">
+              <label>
+                <input class="seg-input sr-only" type="radio" name="scale" value="linear" {% if c.scale == 'linear' %}checked{% endif %} />
+                <span class="seg-btn">[linear]</span>
+              </label>
+              <label>
+                <input class="seg-input sr-only" type="radio" name="scale" value="log" {% if c.scale == 'log' %}checked{% endif %} />
+                <span class="seg-btn">[log]</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </form>
+
+    <div id="results">
+      {% include "partials/results.html" %}
+    </div>
+
+    <section class="space-y-4">
+      <p class="bracket-label">[NOTES] Series glossary</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for track in series %}
+        <div class="panel bg-surface-journal p-5 hover:border-accent transition-colors">
+          <p class="font-mono text-[10px] tracking-[0.2em] text-muted mb-2">
+            [{{ '%02d'|format(loop.index0) }}]
+          </p>
+          <h3 class="font-serif text-xl tracking-tight mb-2 {{ track.color_class }}">
+            {{ track.label }}
+          </h3>
+          <p class="text-sm text-muted leading-relaxed">{{ track.blurb }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-theme py-4">
+    <div class="mx-auto max-w-5xl px-4 text-center font-mono text-xs text-muted tracking-[0.1em]">
+      numbers don’t lie — they just compound &copy; 2026
+    </div>
+  </footer>
+</div>
+{% endblock %}

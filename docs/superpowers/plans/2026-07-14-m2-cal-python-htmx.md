@@ -7,7 +7,7 @@
 
 **Architecture:** Python `calc/` ports of pure TS libs; form/query state; `GET /` full page; `GET /results` HTMX partial with embedded chart JSON; tiny static JS for Chart.js redraw + theme toggle.
 
-**Tech Stack:** FastAPI, Jinja2, HTMX, Chart.js, pytest, uvicorn, Tailwind (standalone build of existing theme)
+**Tech Stack:** FastAPI, Jinja2, HTMX, Chart.js, pytest, uvicorn, Tailwind CDN + ported theme CSS, `requirements.txt`
 
 ## Global Constraints
 
@@ -18,17 +18,14 @@
 - Default visible series: COLA, M2, BTC (others off)
 - At least one series always visible
 - No live APIs
-- Do not start coding until design review answers are settled (see Open Questions in the design spec)
 
-## Defaults assumed if review is silent
-
-Use these unless the review says otherwise:
+## Review decisions (locked 2026-07-14)
 
 1. FastAPI  
-2. Delete React in the same conversion PR after pytest parity  
+2. Keep React; delete in a **follow-up** PR  
 3. `hx-push-url=true`  
-4. Tailwind standalone → checked-in `app/static/css/app.css`  
-5. `uv` + `pyproject.toml`
+4. Tailwind (CDN + `app/static/css/app.css` theme)  
+5. `requirements.txt` + pip
 
 ---
 
@@ -61,7 +58,8 @@ tests/
   test_cagr.py
   test_btc_price.py
   test_routes.py
-pyproject.toml
+requirements.txt
+requirements-dev.txt
 README.md
 ```
 
@@ -70,16 +68,16 @@ README.md
 ### Task 1: Scaffold Python project
 
 **Files:**
-- Create: `pyproject.toml`, `app/__init__.py`, `app/main.py` (hello route ok), `tests/`
+- Create: `requirements.txt`, `requirements-dev.txt`, `app/__init__.py`, `app/main.py` (hello route ok), `tests/`
 - Modify: `.gitignore` for `.venv/`, `__pycache__/`, `.pytest_cache/`
 
 **Interfaces:**
-- Produces: `uv sync` (or pip install) + `uvicorn app.main:app` serves 200 on `/`
+- Produces: `pip install -r requirements.txt -r requirements-dev.txt` + `uvicorn app.main:app` serves 200 on `/health`
 
-- [ ] **Step 1: Add `pyproject.toml`**
+- [ ] **Step 1: Add requirements files**
 
-Dependencies: `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`  
-Dev: `pytest`, `httpx` (for `TestClient`)
+`requirements.txt`: `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`  
+`requirements-dev.txt`: `pytest`, `httpx`
 
 - [ ] **Step 2: Minimal FastAPI app**
 
@@ -101,16 +99,18 @@ def health():
 - [ ] **Step 3: Verify**
 
 ```bash
-uv sync
-uv run pytest -q  # empty ok / collect 0
-uv run uvicorn app.main:app --reload
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+pytest -q
+uvicorn app.main:app --reload
 curl -s localhost:8000/health
 ```
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add pyproject.toml app tests .gitignore
+git add requirements.txt requirements-dev.txt app tests .gitignore
 git commit -m "chore: scaffold FastAPI app for HTMX conversion"
 ```
 
@@ -132,7 +132,7 @@ git commit -m "chore: scaffold FastAPI app for HTMX conversion"
 - [ ] **Step 1: Port `rates.py`** — constants + `SERIES` list + `default_visible()`
 - [ ] **Step 2: Port pure libs** — keep rounding (`round` per year in compound) identical
 - [ ] **Step 3: Port tests** — translate `src/lib/*.test.ts` expectations literally
-- [ ] **Step 4: Run `uv run pytest`** — all green
+- [ ] **Step 4: Run `pytest`** — all green
 - [ ] **Step 5: Commit**
 
 ```bash
@@ -260,23 +260,23 @@ git commit -m "feat: add Chart.js redraw hook and theme toggle"
 
 ---
 
-### Task 7: README + React removal
+### Task 7: README (keep React for follow-up)
 
 **Files:**
-- Modify: `README.md`
-- Delete: `src/`, Vite entry `index.html` (root), `vite.config.ts`, `tsconfig*.json`, `package.json`, `package-lock.json`, `.oxlintrc.json`, and other Node-only artifacts once parity is signed off
-- Keep: `docs/`, `public/` assets only if still referenced (re-home or drop)
+- Modify: `README.md` — document Python primary path; note React still available
+- Do **not** delete React in this PR (follow-up)
 
 - [ ] **Step 1: Document setup**
 
 ```bash
-uv sync
-uv run uvicorn app.main:app --reload
-uv run pytest
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+uvicorn app.main:app --reload
+pytest
 ```
 
-- [ ] **Step 2: Remove React/Vite tree**
-- [ ] **Step 3: Final pytest + manual regression checklist**
+- [ ] **Step 2: Final pytest + manual regression checklist**
   - Amount slider + number clamp
   - Year swap
   - Cannot hide last series
@@ -284,10 +284,10 @@ uv run pytest
   - Gap copy for 1 / 2+ series
   - Theme toggle + chart colors
   - URL share/reload restores controls
-- [ ] **Step 4: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
-git commit -m "refactor: replace React SPA with Python HTMX app"
+git commit -m "docs: document FastAPI HTMX app setup alongside React"
 ```
 
 ---

@@ -1,7 +1,7 @@
 # Income Debasement Calculator — Python + HTMX Conversion Design
 
 **Date:** 2026-07-14  
-**Status:** Draft for review (no implementation until approved)  
+**Status:** Approved for implementation (2026-07-14 review)  
 **Location:** repo root (`m2-cal`)  
 **Supersedes runtime:** Vite + React SPA in `src/` (calculation semantics unchanged)
 
@@ -25,15 +25,15 @@ Replace the React SPA with a **Python server + HTMX** app that preserves current
 
 | Role | Choice | Notes |
 | --- | --- | --- |
-| Server | **FastAPI** | Small surface, typed query params, easy static files |
+| Server | **FastAPI** | Confirmed |
 | Templates | **Jinja2** | Via `jinja2` + FastAPI templates |
-| Interactivity | **HTMX** (CDN) | Form-driven `hx-get` on control changes |
+| Interactivity | **HTMX** (CDN) | Form-driven `hx-get`; **`hx-push-url` on** for shareable URLs |
 | Charts | **Chart.js** (CDN) | Redraw on `htmx:afterSwap` |
-| Styling | **Existing CSS tokens + Tailwind utilities** | Port `src/index.css` theme; build Tailwind with standalone CLI or keep a checked-in CSS build |
+| Styling | **Tailwind + existing CSS tokens** | Port `src/index.css` theme; Tailwind via CDN (simplest, no Node at runtime) |
 | Tests | **pytest** | Port Vitest cases from `src/lib/*.test.ts` |
-| Packaging | **`pyproject.toml` + uv/pip** | `uvicorn` for local/dev |
+| Packaging | **`requirements.txt` + pip** | Confirmed simpler than uv/`pyproject.toml`; `uvicorn` for local/dev |
 
-**Rejected for v1:** Django (heavier than needed), server-only SVG charts (behavior/visual regression risk), Alpine-heavy state (duplicates what the form already holds).
+**Rejected for v1:** Django (heavier than needed), server-only SVG charts (behavior/visual regression risk), Alpine-heavy state (duplicates what the form already holds), uv/`pyproject.toml` packaging.
 
 ## Layout (unchanged)
 
@@ -92,7 +92,7 @@ pyproject.toml
 README.md                 # Python run instructions
 ```
 
-After parity: remove Vite/React app (`src/`, `index.html` Vite entry, `vite.config.ts`, `tsconfig*`, `package.json`, `package-lock.json`, oxlint config) in a dedicated cleanup task so review can compare side-by-side if desired.
+**Cutover (confirmed):** Land the Python app **alongside** the React SPA. Delete Vite/React (`src/`, root Vite `index.html`, `vite.config.ts`, `tsconfig*`, `package.json`, `package-lock.json`, oxlint) in a **follow-up PR** after the HTMX app is signed off.
 
 ## State model
 
@@ -109,7 +109,7 @@ State lives in **query/form parameters**, not client component state.
 
 Theme stays **cookie + `data-theme`** (same as today), client-only; not part of the results request.
 
-Optional: `hx-push-url="true"` on the controls form so refreshed/shared URLs restore the same window. Recommended for v1.
+`hx-push-url="true"` on the controls form so refreshed/shared URLs restore the same window (**confirmed for v1**).
 
 ## Routes
 
@@ -194,7 +194,7 @@ Rates arrays, series metadata (labels, blurbs, default visibility, chart colors 
 
 - Preserve CSS variables and journal aesthetic from `src/index.css` (light/dark, series colors, fonts: IBM Plex Sans / Source Serif 4 / JetBrains Mono).
 - Prefer porting the existing utility classes via Tailwind so templates can reuse class names already in components.
-- Practical v1 path: **Tailwind standalone CLI** → `app/static/css/app.css`, checked in or built in CI; templates do not depend on Node at runtime.
+- Practical v1 path: **Tailwind CDN** + `app/static/css/app.css` for theme tokens/custom classes; no Node at runtime.
 
 ## Chart client script
 
@@ -215,9 +215,9 @@ Keep this file small; no framework.
 
 ## Cutover plan
 
-1. Land Python app alongside React (both runnable) **or** replace in one PR if preferred after review — default recommendation: **replace in one sequenced PR** once parity tests pass, to avoid two sources of truth.
-2. Update `README.md` to Python (`uv run` / `pip install` + `uvicorn app.main:app --reload`).
-3. Delete Node/React scaffold in the same PR or an immediate follow-up.
+1. Land Python app **alongside** React (both runnable) — **confirmed**.
+2. Update `README.md` with Python run instructions (`python -m venv`, `pip install -r requirements.txt`, `uvicorn app.main:app --reload`); note React still available via `npm run dev`.
+3. Delete Node/React scaffold in a **follow-up PR**.
 4. Keep `docs/superpowers/specs/m2-cal.html` and prior React design docs as historical references.
 
 ## Success criteria
@@ -229,10 +229,10 @@ Keep this file small; no framework.
 - Visual language (theme tokens, typography, series colors) remains recognizably the same.
 - No React/Vite required to run the app.
 
-## Open questions for review
+## Review decisions (locked)
 
-1. **Framework:** FastAPI (proposed) vs Flask — any preference?
-2. **Cutover:** delete React in the conversion PR, or keep it until a second cleanup PR?
-3. **Shareable URLs:** enable `hx-push-url` in v1 (proposed yes)?
-4. **Tailwind:** standalone CLI build checked into `static/css`, vs CDN for prototypes only?
-5. **Package manager:** `uv` + `pyproject.toml` (proposed) vs plain `requirements.txt`?
+1. **Framework:** FastAPI  
+2. **Cutover:** keep React; delete in a follow-up PR  
+3. **Shareable URLs:** yes (`hx-push-url`)  
+4. **Tailwind:** yes (CDN + ported theme CSS)  
+5. **Packaging:** `requirements.txt` + pip (simpler than uv/`pyproject.toml`)

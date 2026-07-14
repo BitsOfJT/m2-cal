@@ -1,0 +1,65 @@
+{% set c = results.controls %}
+{% set periods = c.end_year - c.start_year %}
+{% set grid = cagr_grid_class(results.cagr_rows|length) %}
+
+<script type="application/json" id="chart-data">{{ chart_json|safe }}</script>
+
+<section class="panel bg-surface-journal p-5 sm:p-6 mb-8">
+  <div class="mb-4 flex items-center justify-between gap-3">
+    <p class="bracket-label">[CHART] Priced in {{ results.chart_unit }}</p>
+    {% if c.denomination == 'btc' %}
+    <p class="font-mono text-[10px] tracking-[0.15em] text-muted uppercase">
+      USD ÷ year-end BTC
+    </p>
+    {% endif %}
+  </div>
+  <div class="relative w-full h-[500px]">
+    <canvas id="growth-chart" aria-label="Growth chart"></canvas>
+  </div>
+</section>
+
+{% if results.cagr_rows %}
+<section class="panel bg-surface-journal mb-8 p-5 sm:p-6">
+  <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-5">
+    <p class="bracket-label">
+      [CAGR]
+      {% if c.denomination == 'btc' %} Priced in BTC{% else %} Average annual growth{% endif %}
+    </p>
+    <p class="font-mono text-[10px] tracking-[0.15em] text-muted uppercase">
+      {% if periods == 0 %}
+        {{ c.start_year }} only — need a multi-year window
+      {% else %}
+        {{ c.start_year }} → {{ c.end_year }} · {{ periods }} year{% if periods != 1 %}s{% endif %}
+      {% endif %}
+    </p>
+  </div>
+  <div class="grid grid-cols-1 gap-4 {{ grid }}">
+    {% for row in results.cagr_rows %}
+    <div class="border border-theme bg-theme p-4 hover:border-accent transition-colors">
+      <p class="font-mono text-[10px] tracking-[0.2em] text-muted mb-2">
+        [{{ '%02d'|format(loop.index) }}]
+      </p>
+      <p class="text-sm font-medium {{ row.color_class }}">{{ row.label }}</p>
+      <p class="mt-1 font-serif text-2xl tracking-tight tabular-nums text-theme">
+        {{ row.rate_display }}
+      </p>
+      <p class="mt-1 font-mono text-[10px] tracking-[0.1em] text-muted">
+        {% if c.denomination == 'btc' %}
+          per year in BTC
+        {% else %}
+          per year, compounded
+        {% endif %}
+      </p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="panel mb-8 p-5 sm:p-6 border-l-2 border-l-[var(--accent)]">
+  <p class="bracket-label mb-3">[GAP]</p>
+  <p class="font-serif text-xl tracking-tight text-theme leading-snug">
+    {{ results.gap.headline }}
+  </p>
+  <p class="mt-2 text-sm text-muted leading-relaxed">{{ results.gap.detail }}</p>
+</section>

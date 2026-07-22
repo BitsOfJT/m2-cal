@@ -41,7 +41,7 @@ export function CagrStats({
       <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-5">
         <p className="bracket-label">
           [CAGR]
-          {denomination === 'btc' ? ' Priced in BTC' : ' Average annual growth'}
+          {denomination === 'btc' ? ' Priced in BTC' : ' Priced in M2'}
         </p>
         <p className="font-mono text-[10px] tracking-[0.15em] text-muted uppercase">
           {periods === 0
@@ -65,7 +65,7 @@ export function CagrStats({
             <p className="mt-1 font-mono text-[10px] tracking-[0.1em] text-muted">
               {denomination === 'btc'
                 ? 'per year in BTC'
-                : 'per year, compounded'}
+                : 'per year in M2 units'}
             </p>
           </div>
         ))}

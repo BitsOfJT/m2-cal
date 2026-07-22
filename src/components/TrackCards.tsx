@@ -3,7 +3,7 @@ import { SERIES } from '../data/rates'
 export function TrackCards() {
   return (
     <section className="space-y-4">
-      <p className="bracket-label">[NOTES] Series glossary</p>
+      <p className="bracket-label">[NOTES] What each track means for lifestyle</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {SERIES.map((track, index) => (
           <div

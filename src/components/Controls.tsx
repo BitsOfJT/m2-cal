@@ -211,10 +211,10 @@ export function Controls({
           </p>
           <div className="inline-flex gap-1">
             <SegmentedButton
-              active={denomination === 'usd'}
-              onClick={() => onDenominationChange('usd')}
+              active={denomination === 'm2'}
+              onClick={() => onDenominationChange('m2')}
             >
-              [USD]
+              [M2]
             </SegmentedButton>
             <SegmentedButton
               active={denomination === 'btc'}

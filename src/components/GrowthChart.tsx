@@ -54,7 +54,7 @@ export function GrowthChart({
   scale,
   denomination,
 }: GrowthChartProps) {
-  const unit = denomination === 'btc' ? 'BTC' : 'USD'
+  const unit = denomination === 'btc' ? 'BTC' : 'M2'
   const [themeTick, setThemeTick] = useState(0)
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export function GrowthChart({
   const datasets = SERIES.filter((s) => series[s.key]).map((s) => {
     const points = series[s.key]!
     return {
-      label: denomination === 'btc' ? s.chartLabelBtc : s.chartLabelUsd,
+      label: denomination === 'btc' ? s.chartLabelBtc : s.chartLabelM2,
       data: points.values,
       borderColor: themeColors.series[s.key],
       backgroundColor: 'transparent',
@@ -101,11 +101,11 @@ export function GrowthChart({
     <section className="panel bg-surface-journal p-5 sm:p-6 mb-8">
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="bracket-label">[CHART] Priced in {unit}</p>
-        {denomination === 'btc' && (
-          <p className="font-mono text-[10px] tracking-[0.15em] text-muted uppercase">
-            USD ÷ year-end BTC
-          </p>
-        )}
+        <p className="font-mono text-[10px] tracking-[0.15em] text-muted uppercase">
+          {denomination === 'btc'
+            ? 'USD ÷ year-end BTC'
+            : 'USD ÷ cumulative M2 index'}
+        </p>
       </div>
       <div className="relative w-full h-[500px]">
         <Line

@@ -25,18 +25,26 @@ import {
   denominateInBtc,
   slicePricesForWindow,
 } from './lib/btcPrice'
+import { buildM2Index, denominateInM2 } from './lib/m2Index'
 
 const FULL_BTC_USD_PRICES = buildBtcUsdPrices()
+const FULL_M2_INDEX = buildM2Index()
 
 function toDisplaySeries(
   dollarSeries: { years: number[]; values: number[] },
   denomination: Denomination,
-  windowPrices: number[],
+  windowM2Index: number[],
+  windowBtcPrices: number[],
 ) {
-  if (denomination === 'usd') return dollarSeries
+  if (denomination === 'm2') {
+    return {
+      years: dollarSeries.years,
+      values: denominateInM2(dollarSeries.values, windowM2Index),
+    }
+  }
   return {
     years: dollarSeries.years,
-    values: denominateInBtc(dollarSeries.values, windowPrices),
+    values: denominateInBtc(dollarSeries.values, windowBtcPrices),
   }
 }
 
@@ -46,7 +54,7 @@ export default function App() {
   const [endYear, setEndYear] = useState(MAX_YEAR)
   const [visible, setVisible] = useState<VisibleSeries>(defaultVisible)
   const [scale, setScale] = useState<ScaleMode>('log')
-  const [denomination, setDenomination] = useState<Denomination>('usd')
+  const [denomination, setDenomination] = useState<Denomination>('m2')
 
   const usdByKey = useMemo(() => {
     const map = {} as Record<SeriesKey, { years: number[]; values: number[] }>
@@ -62,6 +70,11 @@ export default function App() {
     return map
   }, [amount, startYear, endYear])
 
+  const windowM2Index = useMemo(
+    () => slicePricesForWindow(FULL_M2_INDEX, YEARS, startYear, endYear),
+    [startYear, endYear],
+  )
+
   const windowBtcPrices = useMemo(
     () => slicePricesForWindow(FULL_BTC_USD_PRICES, YEARS, startYear, endYear),
     [startYear, endYear],
@@ -73,11 +86,12 @@ export default function App() {
       map[s.key] = toDisplaySeries(
         usdByKey[s.key],
         denomination,
+        windowM2Index,
         windowBtcPrices,
       )
     }
     return map
-  }, [usdByKey, denomination, windowBtcPrices])
+  }, [usdByKey, denomination, windowM2Index, windowBtcPrices])
 
   const chartSeries = useMemo(() => {
     const map: Partial<
@@ -130,13 +144,13 @@ export default function App() {
         <header className="space-y-3">
           <p className="bracket-label">[00] Intro</p>
           <h1 className="font-serif text-3xl sm:text-4xl tracking-tight text-theme">
-            Income debasement calculator
+            Lifestyle: dollars vs bitcoin
           </h1>
           <div className="desk-masthead-rule" />
           <p className="text-muted max-w-2xl leading-relaxed">
-            Compare a starting stake across COLA, M2, SPY, U.S. home prices,
-            iPhone sticker prices, and Bitcoin. Flip to BTC to see purchasing
-            power in bitcoin terms.
+            Prices start relative to M2 money-supply expansion — the dollar
+            saver&apos;s baseline. Flip to BTC to see the same home, phone, and
+            stake in bitcoin terms, and how different the lifestyle looks.
           </p>
         </header>
 

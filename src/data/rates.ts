@@ -65,7 +65,7 @@ export type SeriesMeta = {
   shortLabel: string
   colorClass: string
   borderColor: string
-  chartLabelUsd: string
+  chartLabelM2: string
   chartLabelBtc: string
   rates: number[]
   defaultVisible: boolean
@@ -79,12 +79,12 @@ export const SERIES: SeriesMeta[] = [
     shortLabel: 'COLA',
     colorClass: 'text-[color:var(--series-cola)]',
     borderColor: 'var(--series-cola)',
-    chartLabelUsd: 'COLA-indexed income',
+    chartLabelM2: 'COLA income in M2 units',
     chartLabelBtc: 'COLA purchasing power (BTC)',
     rates: COLA_RATES,
-    defaultVisible: true,
+    defaultVisible: false,
     blurb:
-      'Tracks official Cost-of-Living Adjustments. Patches retail CPI, but misses broader capital expansion.',
+      'Official Cost-of-Living Adjustments. A dollar wage that only tracks CPI still loses ground to money-supply expansion.',
   },
   {
     key: 'm2',
@@ -92,12 +92,12 @@ export const SERIES: SeriesMeta[] = [
     shortLabel: 'M2',
     colorClass: 'text-[color:var(--series-m2)]',
     borderColor: 'var(--series-m2)',
-    chartLabelUsd: 'M2-indexed income',
+    chartLabelM2: 'M2-indexed stake (flat baseline)',
     chartLabelBtc: 'M2 purchasing power (BTC)',
     rates: M2_RATES,
     defaultVisible: true,
     blurb:
-      'U.S. broad money supply growth. If earnings do not keep pace, your slice of the macro pie shrinks.',
+      'U.S. broad money supply. The baseline for “priced in M2” — keeping pace with M2 holds lifestyle steady; falling behind shrinks it.',
   },
   {
     key: 'spy',
@@ -105,7 +105,7 @@ export const SERIES: SeriesMeta[] = [
     shortLabel: 'SPY',
     colorClass: 'text-[color:var(--series-spy)]',
     borderColor: 'var(--series-spy)',
-    chartLabelUsd: 'SPY total return',
+    chartLabelM2: 'SPY in M2 units',
     chartLabelBtc: 'SPY in BTC terms',
     rates: SPY_RATES,
     defaultVisible: false,
@@ -118,12 +118,12 @@ export const SERIES: SeriesMeta[] = [
     shortLabel: 'Home',
     colorClass: 'text-[color:var(--series-house)]',
     borderColor: 'var(--series-house)',
-    chartLabelUsd: 'U.S. median home',
+    chartLabelM2: 'Home price in M2 units',
     chartLabelBtc: 'Home price in BTC',
     rates: HOUSE_RATES,
-    defaultVisible: false,
+    defaultVisible: true,
     blurb:
-      'NAR median existing-home price path — the average American house as an asset class.',
+      'NAR median existing-home price — a lifestyle anchor. Compare how many homes a dollar stake vs a bitcoin stake can reach.',
   },
   {
     key: 'iphone',
@@ -131,12 +131,12 @@ export const SERIES: SeriesMeta[] = [
     shortLabel: 'iPhone',
     colorClass: 'text-[color:var(--series-iphone)]',
     borderColor: 'var(--series-iphone)',
-    chartLabelUsd: 'iPhone sticker price',
+    chartLabelM2: 'iPhone price in M2 units',
     chartLabelBtc: 'iPhone price in BTC',
     rates: IPHONE_RATES,
-    defaultVisible: false,
+    defaultVisible: true,
     blurb:
-      'Base iPhone launch starting price. Contract-era $199 stickers, then unsubsidized retail from the iPhone 7 onward.',
+      'Base iPhone launch sticker. Everyday lifestyle goods: harder when priced in expanding M2, cheaper when priced in bitcoin.',
   },
   {
     key: 'btc',
@@ -144,12 +144,12 @@ export const SERIES: SeriesMeta[] = [
     shortLabel: 'BTC',
     colorClass: 'text-[color:var(--series-btc)]',
     borderColor: 'var(--series-btc)',
-    chartLabelUsd: 'Bitcoin stake',
+    chartLabelM2: 'Bitcoin stake in M2 units',
     chartLabelBtc: 'Bitcoin stack (BTC)',
     rates: BTC_RATES,
     defaultVisible: true,
     blurb:
-      'Cash through 2009, then year-end BTC returns from 2010. A fixed monetary unit versus wages, money supply, and goods.',
+      'Cash through 2009, then year-end BTC returns from 2010. Saving here is the lifestyle counterfactual to holding dollars.',
   },
 ]
 
@@ -161,4 +161,4 @@ export function defaultVisible(): VisibleSeries {
 
 export type ScaleMode = 'linear' | 'log'
 
-export type Denomination = 'usd' | 'btc'
+export type Denomination = 'm2' | 'btc'

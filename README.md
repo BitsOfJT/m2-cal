@@ -1,6 +1,6 @@
-# Income Debasement Calculator
+# m2-cal — Dollars vs Bitcoin Lifestyle
 
-Interactive Vite + React calculator comparing a starting stake under COLA, U.S. M2 money supply, and Bitcoin (2006–2026).
+Interactive Vite + React calculator. Prices start in **M2 purchasing-power units** (relative to money-supply expansion). Toggle to **BTC** to see the same lifestyle goods and stakes in bitcoin terms.
 
 ## Setup
 
@@ -20,9 +20,8 @@ npm run dev
 
 ## Controls
 
-- Starting amount ($10k–$1M)
+- Starting amount (dollars)
 - Start / end year (2006–2026)
-- Toggle COLA / M2 / Bitcoin series
-- Linear or log Y-axis
-- Gap callout updates from visible end-year values
-# m2-cal
+- Series toggles (default: M2, Home, iPhone, Bitcoin)
+- Denomination: M2 | BTC
+- Scale: Linear | Log

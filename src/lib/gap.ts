@@ -36,7 +36,7 @@ function gapPair(
 export function buildGapCallout(
   visible: VisibleSeries,
   ends: GapEnds,
-  denomination: Denomination = 'usd',
+  denomination: Denomination = 'm2',
 ): GapCallout {
   const entries = SERIES.filter(
     (s) => visible[s.key] && ends[s.key] != null,
